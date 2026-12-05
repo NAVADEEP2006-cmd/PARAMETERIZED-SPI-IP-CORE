@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_master_top.sv  -  Parameterized SPI IP: top level (master + perf counters)
 //

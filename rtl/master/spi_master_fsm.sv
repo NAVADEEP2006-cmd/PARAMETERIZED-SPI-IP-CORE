@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_master_fsm.sv  -  Master transaction control FSM
 //

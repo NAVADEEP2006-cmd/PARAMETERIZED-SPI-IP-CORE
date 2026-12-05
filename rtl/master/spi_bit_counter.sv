@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_bit_counter.sv
 // Purpose : counts completed bit periods of one frame. Wraps to 0 after the

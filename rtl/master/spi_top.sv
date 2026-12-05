@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_top.sv  -  Alias wrapper to spi_master_top for backward compatibility
 //

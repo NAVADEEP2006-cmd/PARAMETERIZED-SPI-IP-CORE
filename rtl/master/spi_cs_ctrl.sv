@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_cs_ctrl.sv  -  Chip-select controller (active-low, registered outputs)
 //

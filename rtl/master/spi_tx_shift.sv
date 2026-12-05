@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_tx_shift.sv  -  Transmit shift register with registered output
 //
