@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_pkg.sv  -  Shared helpers for the Parameterized SPI IP Core
 //
