@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_slave.sv  -  Complete SPI slave, fully synchronous to a local clock
 //
