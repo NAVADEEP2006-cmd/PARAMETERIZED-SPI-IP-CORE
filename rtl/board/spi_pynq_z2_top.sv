@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_pynq_z2_top.sv  -  Dedicated Hardware Demonstration Top for TUL PYNQ-Z2
 //
@@ -138,10 +139,22 @@ module spi_pynq_z2_top
     sw_sync_1 <= sw_sync_0;
   end
 
+  // Safely map switch bits to slave_select width across any parameterized NUM_SLAVES
+  localparam int SLV_W = spi_idx_w(NUM_SLAVES);
+  logic [SLV_W-1:0] slave_sel_wire;
+  always_comb begin
+    slave_sel_wire = '0;
+    if (SLV_W <= 2) begin
+      slave_sel_wire = sw_sync_1[SLV_W-1:0];
+    end else begin
+      slave_sel_wire[1:0] = sw_sync_1;
+    end
+  end
+
   // ---------------------------------------------------------------------------
   // 2. Demonstration Transaction Generator
   // ---------------------------------------------------------------------------
-  // Increments an 8-bit test pattern each time start_btn is pressed
+  // Increments a parameterized test pattern each time start_btn is pressed
   logic [DATA_WIDTH-1:0] tx_data_reg;
   /* verilator lint_off UNUSEDSIGNAL */
   logic [DATA_WIDTH-1:0] rx_data_wire;
@@ -155,13 +168,13 @@ module spi_pynq_z2_top
 
   always_ff @(posedge sysclk) begin
     if (core_reset) begin
-      tx_data_reg <= 8'hA5; // Default recognizable initial test payload
+      tx_data_reg <= DATA_WIDTH >= 8 ? DATA_WIDTH'(8'hA5) : DATA_WIDTH'('1);
       core_start  <= 1'b0;
     end else begin
       core_start  <= 1'b0;
       if (start_pulse && !core_busy) begin
         core_start  <= 1'b1;
-        tx_data_reg <= tx_data_reg + 8'h01;
+        tx_data_reg <= tx_data_reg + DATA_WIDTH'(1'b1);
       end
     end
   end
@@ -182,7 +195,7 @@ module spi_pynq_z2_top
     .reset            (core_reset),
     .start            (core_start),
     .tx_data          (tx_data_reg),
-    .slave_select     (sw_sync_1[spi_idx_w(NUM_SLAVES)-1:0]),
+    .slave_select     (slave_sel_wire),
     .rx_data          (rx_data_wire),
     .busy             (core_busy),
     .done             (core_done),
