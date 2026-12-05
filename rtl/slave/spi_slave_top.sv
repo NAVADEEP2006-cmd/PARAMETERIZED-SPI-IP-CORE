@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_slave_top.sv  -  Slave IP top: spi_slave + MISO tri-state pad logic
 // The only place where 'z is used. On FPGA the assign infers an OBUFT; for ASIC
