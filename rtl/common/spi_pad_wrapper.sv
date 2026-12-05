@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_pad_wrapper.sv  -  SPI Pad & Integration Wrapper
 //
