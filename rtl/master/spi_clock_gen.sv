@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_clock_gen.sv  -  SCLK generator / half-period timing base
 //

@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_perf_counters.sv  -  Optional performance / diagnostic measurement hooks
 //

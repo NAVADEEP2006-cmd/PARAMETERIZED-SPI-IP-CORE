@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // -----------------------------------------------------------------------------
 // spi_master.sv  -  Complete SPI master (no perf counters, no pads)
 //
