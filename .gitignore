@@ -1,56 +1,20 @@
-# ==============================================================================
-# .gitignore - AMD Vivado, Hardware Simulation & Development Artifacts
-# ==============================================================================
-
-# Vivado project, runs and temporary artifacts
-.Xil/
-.cache/
-.runs/
-.gen/
-.ip_user_files/
-.sim/
-xsim.dir/
+# Vivado generated files and caches
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.gen/
 *.jou
 *.log
 *.pb
 *.str
-*.dcp
 *.wdb
-clockInfo.txt
-vivado*.str
-vivado*.jou
-vivado*.log
-
-# Simulation builds & waveforms
-obj_dir/
-sim/xsim_build/
-*.o
-*.a
-*.exe
-*.out
-*.vcd
-*.fst
-*.wlf
-transcript
-work/
-modelsim.ini
-
-# Generated reports & build output (re-generate using scripts/vivado/run_vivado.tcl)
-reports/
-build/
-dist/
-
-# Python cache and testing
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-
-# Operating System & IDE artifacts
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-*.swp
-*~
-*.bak
+.Xil/
+xsim.dir/
+dfx_runtime.txt
+backup_original/
+github_upload/
+reports/sim_xsim/
+reports/sim_spi_tb/
+reports/vivado_build.*
