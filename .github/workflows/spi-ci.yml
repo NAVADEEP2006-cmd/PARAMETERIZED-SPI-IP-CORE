@@ -75,6 +75,10 @@ jobs:
         run: |
           python3 sim/run_sim.py board
 
+      - name: Run Sensor Bring-Up Verification Suite (BMP280 + PN532 V3)
+        run: |
+          python3 sim/run_sim.py bringup
+
   simulation-verilator:
     name: Verilator Modern Simulation
     runs-on: ubuntu-latest

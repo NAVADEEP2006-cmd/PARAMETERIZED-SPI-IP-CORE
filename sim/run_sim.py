@@ -44,7 +44,8 @@ RTL_ALL = [
     os.path.join(RTL_DIR, "slave", "spi_slave.sv"),
     os.path.join(RTL_DIR, "slave", "spi_slave_top.sv"),
     os.path.join(RTL_DIR, "common", "spi_pad_wrapper.sv"),
-    os.path.join(RTL_DIR, "board", "spi_pynq_z2_top.sv")
+    os.path.join(RTL_DIR, "board", "spi_pynq_z2_top.sv"),
+    os.path.join(RTL_DIR, "board", "spi_sensor_bringup_top.sv")
 ]
 
 TB_INTEGRATION = [
@@ -53,6 +54,10 @@ TB_INTEGRATION = [
 
 TB_BOARD = [
     os.path.join(TB_DIR, "board", "tb_spi_pynq_z2_top.sv")
+]
+
+TB_BRINGUP = [
+    os.path.join(TB_DIR, "board", "tb_spi_sensor_bringup_top.sv")
 ]
 
 # Modular Unit Test Definitions: Testbench, exact RTL dependencies, and top module
@@ -143,6 +148,13 @@ def do_lint():
     if rc_board != 0:
         print("[FAIL] Verilator board top lint failed.")
         return rc_board
+
+    print("\n================ Running Verilator Sensor Bring-Up Top Lint ================")
+    cmd_bringup = [verilator, "--lint-only", "-Wall", "-Wno-TIMESCALEMOD", "-Wno-PINCONNECTEMPTY", "-sv"] + RTL_ALL + ["--top-module", "spi_sensor_bringup_top"]
+    rc_bringup = run_cmd(cmd_bringup)
+    if rc_bringup != 0:
+        print("[FAIL] Verilator sensor bring-up top lint failed.")
+        return rc_bringup
 
     print("\n================ Running Verilator Board Top TB Lint ================")
     cmd_board_tb = [verilator, "--lint-only", "--timing", "-Wall", "-Wno-TIMESCALEMOD", "-Wno-PINCONNECTEMPTY", "-sv"] + RTL_ALL + TB_BOARD + ["--top-module", "tb_spi_pynq_z2_top"]
@@ -244,6 +256,28 @@ def do_sim_board():
         print("[FAIL] Board top simulation failed.")
     return rc
 
+def do_sim_bringup():
+    iverilog, vvp = check_iverilog()
+    if not iverilog or not vvp:
+        return 1
+
+    print("\n================ Compiling Sensor Bring-Up Testbench with Icarus Verilog ================")
+    out_file = os.path.join(SIM_DIR, "tb_spi_sensor_bringup_top.out")
+    cmd_compile = [iverilog, "-g2012", "-Wall", "-s", "tb_spi_sensor_bringup_top", "-o", out_file] + RTL_ALL + TB_BRINGUP
+    rc = run_cmd(cmd_compile)
+    if rc != 0:
+        print("[FAIL] Icarus Verilog sensor bring-up testbench compilation failed.")
+        return rc
+
+    print("\n================ Executing Sensor Bring-Up Simulation Suite ================")
+    cmd_run = [vvp, out_file]
+    rc = run_cmd(cmd_run)
+    if rc == 0:
+        print("[SUCCESS] Sensor bring-up testbench passed!")
+    else:
+        print("[FAIL] Sensor bring-up simulation failed.")
+    return rc
+
 def do_sim_verilator():
     verilator = check_verilator()
     if not verilator:
@@ -308,7 +342,7 @@ def main():
     parser = argparse.ArgumentParser(description="SPI IP Verification Automation Runner")
     parser.add_argument("action", choices=[
         "lint", "clock_gen", "bit_counter", "cs_ctrl", "shift_regs", "master_fsm",
-        "unit", "board", "board_top", "integration", "iverilog", "sim", "all", "clean"
+        "unit", "board", "board_top", "bringup", "integration", "iverilog", "sim", "all", "clean"
     ], default="lint", nargs="?",
     help="Verification action to execute")
     args = parser.parse_args()
@@ -323,6 +357,8 @@ def main():
         return do_unit_tests()
     elif args.action in ["board", "board_top"]:
         return do_sim_board()
+    elif args.action == "bringup":
+        return do_sim_bringup()
     elif args.action in ["integration", "iverilog"]:
         return do_sim_iverilog()
     elif args.action == "sim":
