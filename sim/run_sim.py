@@ -134,8 +134,8 @@ def do_lint():
         return 1
     
     print("\n================ Running Verilator RTL Lint ================")
-    # Exclude board demonstration top from OOC wrapper lint
-    rtl_no_board = [f for f in RTL_ALL if "spi_pynq_z2_top.sv" not in f]
+    # Exclude board demonstration tops from OOC wrapper lint
+    rtl_no_board = [f for f in RTL_ALL if "spi_pynq_z2_top.sv" not in f and "spi_sensor_bringup_top.sv" not in f]
     cmd_rtl = [verilator, "--lint-only", "-Wall", "-sv"] + rtl_no_board + ["--top-module", "spi_pad_wrapper"]
     rc_rtl = run_cmd(cmd_rtl)
     if rc_rtl != 0:
@@ -218,7 +218,7 @@ def do_sim_iverilog():
     
     print("\n================ Compiling Complete Integration Test with Icarus Verilog ================")
     out_file = os.path.join(SIM_DIR, "spi_tb.out")
-    rtl_no_board = [f for f in RTL_ALL if "spi_pynq_z2_top.sv" not in f]
+    rtl_no_board = [f for f in RTL_ALL if "spi_pynq_z2_top.sv" not in f and "spi_sensor_bringup_top.sv" not in f]
     cmd_compile = [iverilog, "-g2012", "-Wall", "-s", "spi_tb", "-o", out_file] + rtl_no_board + TB_INTEGRATION
     rc = run_cmd(cmd_compile)
     if rc != 0:
@@ -284,7 +284,7 @@ def do_sim_verilator():
         return 1
     
     print("\n================ Compiling with Verilator (--binary --timing) ================")
-    rtl_no_board = [f for f in RTL_ALL if "spi_pynq_z2_top.sv" not in f]
+    rtl_no_board = [f for f in RTL_ALL if "spi_pynq_z2_top.sv" not in f and "spi_sensor_bringup_top.sv" not in f]
     cmd = [verilator, "--binary", "--timing", "-Wall", "-Wno-TIMESCALEMOD", "-Wno-PINCONNECTEMPTY", "-sv"] + rtl_no_board + TB_INTEGRATION + ["--top-module", "spi_tb", "--trace"]
     rc = run_cmd(cmd)
     if rc != 0:

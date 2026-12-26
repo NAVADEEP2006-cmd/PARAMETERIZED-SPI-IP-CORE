@@ -138,6 +138,7 @@ module spi_sensor_bringup_top
     .rx_data              (spi_rx_data),
     .busy                 (spi_busy),
     .done                 (spi_done),
+    /* verilator lint_off PINCONNECTEMPTY */
     .error                (),
     .select_error         (),
     .transfer_active      (),
@@ -153,6 +154,7 @@ module spi_sensor_bringup_top
     .perf_last_latency    (),
     .perf_last_sclk_cycles(),
     .perf_reject_count    ()
+    /* verilator lint_on PINCONNECTEMPTY */
   );
 
   // ---------------------------------------------------------------------------
