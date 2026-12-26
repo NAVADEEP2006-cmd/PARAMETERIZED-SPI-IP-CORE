@@ -132,4 +132,6 @@ capture     | 0    │   0      │   0        │   tick     │   0      │ 0
 ## 6. Implementation Status Distinction
 
 > [!IMPORTANT]
-> The specifications in Sections 1 through 5 describe **verified, implemented RTL functionality**. Features associated with the autonomous multi-device scheduler (descriptor queues, deadline tracking, DMA bridging) are planned extensions and are not implemented in this baseline.
+> The specifications in Sections 1 through 5 describe **implemented and simulation-verified generic SPI IP core RTL functionality** (with routed Vivado 2025.2 implementation reports for `spi_pynq_z2_top` available in `reports/`).
+> - Physical hardware testing on the Digilent PYNQ-Z2 board remains **pending**.
+> - Intended mini-project peripheral drivers (**NFC module** and **BMP280 pressure sensor**) and the autonomous multi-device scheduler (`rtl/scheduler/`) are **planned** and are not implemented in this baseline.

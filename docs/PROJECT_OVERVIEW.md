@@ -2,102 +2,63 @@
 
 ## 1. Project Background
 
-The Serial Peripheral Interface (SPI) is a synchronous, full-duplex, four-wire serial communication protocol widely adopted in digital and embedded systems for short-distance chip-to-chip data exchange. Initially developed by Motorola, SPI has become a ubiquitous de facto industry standard connecting host microcontrollers, digital signal processors (DSPs), and Field Programmable Gate Arrays (FPGAs) to diverse peripherals including analog-to-digital converters (ADCs), digital-to-analog converters (DACs), flash memories, EEPROMs, inertial measurement units (IMUs), and display controllers.
+The Serial Peripheral Interface (SPI) is a synchronous, full-duplex, four-wire serial communication protocol widely used in digital and embedded systems for short-distance chip-to-chip data exchange. It connects FPGAs and microcontrollers to peripherals such as sensors, memory devices, converters, and RF/NFC reader modules.
 
-Unlike standardized computer buses such as PCI Express or I2C, SPI possesses no formal standardization committee. Instead, variations in clock polarity (CPOL), clock phase (CPHA), transmission bit ordering (MSB-first vs. LSB-first), word widths (8, 16, 32 bits), and baud rate requirements require flexible, adaptable controller logic. In academic and professional FPGA design, standard off-the-shelf microcontroller peripherals or monolithic vendor-generated IP blocks often obscure internal protocol mechanics, impose heavy licensing or resource footprints, and lack portability across FPGA families or ASIC standard-cell libraries.
+Unlike formally standardized buses such as I2C or PCIe, SPI allows variations in clock polarity (`CPOL`), clock phase (`CPHA`), bit ordering (MSB-first vs. LSB-first), word width, and clock frequency. Hardcoded or vendor-locked SPI controllers often obscure internal protocol behavior and restrict reuse across different target devices.
 
-This project delivers a **Parameterized Synthesizable SystemVerilog SPI IP Core** engineered from the ground up for reusability, protocol conformance, robust multi-peripheral arbitration, and complete verification transparency.
+This mini project delivers a **Parameterized Synthesizable SystemVerilog SPI IP Core** targeting the **Digilent PYNQ-Z2** (AMD/Xilinx Zynq-7020, `xc7z020clg400-1`), built and analyzed in **AMD Vivado 2025.2**.
 
 ---
 
 ## 2. Motivation
 
-In modern FPGA and System-on-Chip (SoC) architectures, serial interfaces serve as the sensory and telemetry backbone. FPGA systems frequently interface with multiple external sensors and memory ICs on the same board. However, design teams routinely encounter recurring friction points:
-
-1. **Vendor IP Lock-in:** Vendor-generated SPI IP cores (e.g., AMD/Xilinx AXI Quad SPI) are tightly coupled to specific bus architectures (AXI4/AXI4-Lite) and tool suites, creating unnecessary resource overhead when a lightweight, native SystemVerilog core is required.
-2. **Fixed-Function Controller Inflexibility:** Many open-source SPI implementations are hardcoded to 8-bit transfers and SPI Mode 0 ($CPOL=0, CPHA=0$), requiring error-prone manual RTL alterations to support 16-bit or 32-bit sensors or alternate SPI modes.
-3. **Clock-Domain Crossing (CDC) and Metastability Hazards:** Naive SPI implementations frequently use the external serial clock ($SCLK$) directly as an asynchronous clock to internal registers, introducing severe clock-tree routing violations and metastability risks in high-speed FPGA fabric.
-4. **Multi-Peripheral Contention:** Coordinating transactions across multiple SPI peripherals with differing speed limits and timing requirements requires structured chip-select management and non-intrusive bus telemetry.
-
-Developing a fully parameterized, synthesizable, and rigorously verified SPI IP core addresses these engineering challenges, providing an open, transparent baseline for digital design education and production-ready hardware integration.
+1. **Avoid Vendor IP Lock-in:** Lightweight, native SystemVerilog RTL avoids heavy AXI wrappers when a standalone synchronous controller is sufficient.
+2. **Configurability Across Modes & Widths:** Compile-time parameterization enables SPI Modes 0–3, arbitrary word widths ($W \ge 1$), configurable clock division, and multi-slave selection without rewriting core logic.
+3. **Clock-Domain Safety:** Using a single synchronous clock domain and flip-flop synchronizers avoids derived/gated `SCLK` trees and metastability hazards.
+4. **Clear Path to Sensor Integration:** Provides a verified serial foundation for the mini project's intended peripherals: an **NFC module** and a **BMP280 pressure sensor**.
 
 ---
 
 ## 3. Problem Statement
 
-Standard microcontroller and basic digital SPI implementations present significant engineering limitations:
-- **Rigid Frame Sizing:** Inability to handle dynamic or parameterized word widths ($\ge 1$ bit) without software bit-packing overhead.
-- **Unverified Corner Cases:** Failure to guarantee glitch-free chip-select assertions, deterministic back-to-back transfer timing, and clean recovery upon synchronous reset during mid-transaction states.
-- **Lack of Multi-Peripheral Autonomy:** When communicating with multiple SPI devices operating at distinct frequencies and modes, traditional host processors waste substantial processing cycles manually polling busy flags and driving GPIO chip-select lines.
-
-The engineering challenge is to design, model, and verify a vendor-independent, fully synchronous SystemVerilog IP Core that supports configurable SPI modes (0–3), parameterized word lengths (8, 16, 32 bits), glitch-free multi-slave decoding, non-intrusive telemetry counters, and a clean pathway toward an autonomous multi-device transaction scheduler.
+Basic SPI implementations frequently exhibit rigid 8-bit Mode 0 limits, unsafe derived clocks, unverified reset/error edge cases, and poor separation between reusable IP logic and board-specific wrappers. The engineering goal is to design, verify in simulation, and implement on the PYNQ-Z2 FPGA a clean, reusable, parameterized SPI IP core that can later support the intended **NFC module** and **BMP280 pressure sensor** integration.
 
 ---
 
 ## 4. Project Objectives
 
-The project is structured around the following concrete engineering objectives:
-
-1. **Synthesizable Core RTL Design:**
-   - Implement a modular SPI Master controller supporting SPI Modes 0, 1, 2, and 3.
-   - Support parameterized data word widths ($W \in \{8, 16, 32\}$ bits, arbitrary $W \ge 1$).
-   - Implement an integer-parameterized clock divider ($CLOCK\_DIVIDER = D$) producing $f_{sclk} = f_{clk} / (2D)$.
-   - Support selectable bit order ($LSB\_FIRST \in \{0, 1\}$).
-   - Provide an active-low, glitch-free registered multi-peripheral chip-select decoder ($NUM\_SLAVES \ge 1$).
-   - Enforce a 100% synchronous, single-clock-domain architecture using active-high synchronous resets without inferred latches.
-
-2. **Synchronous Slave IP & Pad Integration:**
-   - Design a companion synchronous SPI Slave core utilizing multi-stage flip-flop synchronizers to oversample external SPI lines, eliminating gated or derived clock hazards.
-   - Implement an SoC pad integration wrapper (`spi_pad_wrapper.sv`) supporting both external chip-pad interfacing and internal loopback self-testing with clean tri-state ($pad\_miso$) control.
-
-3. **SystemVerilog Verification Suite:**
-   - Construct modular unit testbenches validating sub-blocks (clock divider, bit counter, shift registers, chip-select controller, master FSM).
-   - Develop a comprehensive self-checking integration testbench (`spi_tb.sv`) covering 16 verification suites with automated assertions across all 4 modes, multi-slave indexing, streaming back-to-back transactions, reset resilience, and corner cases.
-
-4. **Hardware Target Readiness (TUL PYNQ-Z2):**
-   - Target the AMD/Xilinx Zynq-7020 SoC (`xc7z020clg400-1`) hosted on the TUL PYNQ-Z2 evaluation platform.
-   - Provide verified timing constraints for a 50.0 MHz synchronous core budget.
-   - Formulate authoritative board pin mappings for Pmod B and Pmod A expansions based on official board schematics.
-
-5. **Advanced Subsystem Exploration (Transaction Scheduler):**
-   - Architectural exploration and formal specification of an autonomous Multi-Device Transaction Scheduler subsystem to arbitrate, queue, and dispatch transactions to diverse peripherals without continuous host polling.
+1. **Synthesizable Core RTL:** Modular SystemVerilog SPI Master and Slave cores supporting Modes 0–3, parameterized `DATA_WIDTH`, `CLOCK_DIVIDER`, `LSB_FIRST`, `NUM_SLAVES`, and optional performance counters.
+2. **Verification Suite:** Self-checking unit testbenches, 16-suite integration testbench, and PYNQ-Z2 board-top testbench automated via Python and GitHub Actions CI.
+3. **FPGA Implementation on PYNQ-Z2:** Synthesize, place, route, and document timing/utilization/DRC results for `spi_pynq_z2_top` on `xc7z020clg400-1` using AMD Vivado 2025.2.
+4. **Hardware Readiness for Intended Peripherals:** Document Pmod B pin mapping, voltage considerations, and remaining work required to interface the intended **NFC module** and **BMP280 pressure sensor**.
 
 ---
 
 ## 5. Project Scope & Boundary Definition
 
-To maintain rigorous technical integrity, the engineering boundary of this repository is strictly established:
+### In Scope (Implemented / Verified in Repo)
+- Synthesizable SystemVerilog RTL for SPI Master, Slave, Clock Generator, Bit Counter, Shift Registers, Chip-Select Controller, and optional Performance Counters.
+- Loopback wrapper (`spi_pad_wrapper.sv`) and PYNQ-Z2 demonstration top (`spi_pynq_z2_top.sv`).
+- Unit, integration, and board-top SystemVerilog testbenches passing in GitHub Actions CI.
+- PYNQ-Z2 XDC constraints, Vivado 2025.2 synthesis/implementation reports (`reports/`), and committed bitstream artifact (`spi_pynq_z2_top.bit`).
 
-### In Scope (Implemented & Maintained):
-- Synthesizable SystemVerilog RTL for Master, Slave, Clock Generator, Shift Registers, CS Decoder, and Diagnostics.
-- Parameterized execution across word width, clock division, SPI modes 0–3, LSB/MSB first, and multi-slave count.
-- Self-checking unit and integration SystemVerilog testbenches.
-- Simulation automation via cross-platform Python, PowerShell, Makefile, and Verilator/Icarus Verilog toolchains.
-- AMD Vivado batch automation Tcl scripts for elaboration, synthesis, implementation, and XSim simulation.
-- PYNQ-Z2 physical constraints and hardware integration documentation.
-
-### Out of Scope / Planned Extensions (Clearly Separated):
-- **Autonomous Multi-Device Scheduler RTL:** Specified in architectural documentation; RTL design in planning phase.
-- **AXI4 / AXI4-Lite Slave Register Interface:** Future bus bridge wrapper; not present in core baseline.
-- **Direct Memory Access (DMA) Engine:** Future subsystem; transactions currently driven via direct system-side handshakes.
-- **UVM Verification Environment:** Directed self-checking SystemVerilog testbenches are utilized; UVM test suite is planned for future releases.
-- **Physical Silicon Validation:** Lab testbench with physical oscilloscope captures and sensor boards is documented as proposed hardware validation.
+### Intended / Planned Extensions (Not Yet Implemented)
+- **NFC Module Driver & Physical Integration:** Exact NFC module model is not yet finalized (do not assume MFRC522 or PN532). Required interface depends on the selected module.
+- **BMP280 Pressure Sensor Driver & Physical Integration:** BMP280 supports both SPI and I2C. Final interface selection, driver FSM, and compensation logic are pending.
+- **Physical Hardware Bench Testing:** Oscilloscope/logic-analyzer captures and live sensor communication on PYNQ-Z2 remain pending.
+- **Autonomous Multi-Device Transaction Scheduler:** Architectural specification only (`rtl/scheduler/README.md`).
+- **Zynq PS7 / AXI4-Lite Integration:** Optional future enhancement to resolve standalone PL warning `ZPS7-1` and enable software control.
 
 ---
 
-## 6. Applications
+## 6. Target Applications (Intended Mini-Project Peripherals)
 
-The parameterized core is suited for a broad range of FPGA and ASIC applications:
-- **Embedded Sensor Interfacing:** High-throughput streaming from multi-axis inertial measurement units (IMUs, e.g., Bosch BMI160, MPU-9250), barometers, and temperature sensors.
-- **Non-Volatile Memory Storage:** High-reliability read/write cycles to serial SPI EEPROMs (e.g., Microchip 25LC256) and SPI NOR Flash memory.
-- **Industrial Data Acquisition:** Interfacing multi-channel SPI ADCs and DACs requiring strict timing determinism and programmable clock division.
-- **FPGA-to-Microcontroller Inter-Processor Links:** Lightweight bidirectional control and telemetry channels between soft-core/hard-core processors and custom FPGA acceleration logic.
+- **NFC Module Interface:** Future integration once the exact module model and electrical interface (SPI/I2C/UART) are finalized.
+- **BMP280 Pressure Sensor:** Future barometric pressure and temperature sensing (supports SPI and I2C; final interface choice pending).
+- **General-Purpose FPGA Serial I/O:** Reusable baseline for any SPI-compatible ADC, DAC, display, or sensor peripheral operating at 3.3V logic levels.
 
 ---
 
 ## 7. Expected Engineering Outcome
 
-Upon completing the baseline implementation and verification, this repository provides:
-- A clean, modular, verified digital IP baseline ready for immediate integration into Vivado block designs or custom RTL SoCs.
-- A deterministic, glitch-free serial communication engine complete with cycle-accurate telemetry.
-- An authoritative, peer-reviewable technical documentation package allowing students, engineers, and researchers to verify, replicate, and extend the IP core.
+This repository delivers a verified, reusable SystemVerilog SPI IP core with routed Vivado 2025.2 implementation evidence on the Digilent PYNQ-Z2 (`xc7z020clg400-1`), paired with transparent, consistent technical documentation covering its current status, warnings, limitations, and next steps toward NFC and BMP280 integration.

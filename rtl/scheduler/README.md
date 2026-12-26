@@ -8,7 +8,7 @@
 
 ## 1. Architectural Motivation
 
-The core SPI master (`spi_master.sv`) provides robust single-transaction execution across `NUM_SLAVES` chip-select lines. However, modern embedded and FPGA systems frequently interface with heterogeneous SPI peripherals simultaneously (e.g., an IMU requiring periodic high-rate polling at 1 kHz alongside an EEPROM serviced asynchronously on host read/write requests).
+The core SPI master (`spi_master.sv`) provides robust single-transaction execution across `NUM_SLAVES` chip-select lines. However, embedded and FPGA systems often interface with multiple heterogeneous peripherals simultaneously (for example, the project's intended **NFC module** — exact model and interface TBD — alongside a **BMP280 pressure sensor**, which supports SPI and I2C).
 
 Without hardware-assisted scheduling, the host processor must manually poll `busy`, manage timing deadlines, arbitrate bus contention, and assert chip selects. The **Multi-Device Transaction Scheduler** is planned as an autonomous upper-layer subsystem sitting between host logic and `spi_master`.
 

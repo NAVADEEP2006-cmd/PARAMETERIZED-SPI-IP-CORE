@@ -1,94 +1,112 @@
 # Implementation Status Tracker
 
-This document provides a truthful, evidence-based status report for every subsystem, feature, and deliverable in the Parameterized SPI IP Core project.
+This document provides an evidence-based status report for every subsystem, verification layer, and deliverable in the **Parameterized SPI IP Core** project on the **Digilent PYNQ-Z2 (`xc7z020clg400-1`)**.
 
 ---
 
-## Allowed Status Definitions
+## Status Categories
 
 | Status | Exact Definition |
-|---|---|
-| **Not Started** | Engineering specification or future feature only; no RTL design or implementation exists. |
-| **In Progress** | Active design, modeling, or coding underway; incomplete deliverables. |
-| **Implemented — Not Verified** | Synthesizable RTL exists in repository, but has not yet been subjected to automated testbench checks. |
-| **Simulation Verified** | RTL compiles without lint errors and passes self-checking automated simulation suites with documented assertions (CI-verified). |
-| **FPGA Implemented** | Design has been successfully synthesized, placed, routed, and timing-closed in an FPGA vendor tool (e.g., AMD Vivado). |
-| **Hardware Tested** | Design has been programmed onto physical silicon (e.g., PYNQ-Z2 FPGA board) and functionally validated using physical instruments or attached peripherals. |
+| :--- | :--- |
+| **Planned** | Intended feature, peripheral, or extension; no RTL implementation or hardware integration exists yet. |
+| **Implemented** | Synthesizable SystemVerilog RTL or automation script exists in the repository. |
+| **Simulation Verified** | Passes automated linting and self-checking simulation suites with documented assertions (GitHub Actions CI). |
+| **FPGA Implemented** | Successfully synthesized, placed, routed, and timing-closed in AMD Vivado with reports present in `reports/`. |
+| **Hardware Tested** | Programmed onto a physical PYNQ-Z2 board and validated using lab instruments or attached physical peripherals. |
 
 ---
 
 ## 1. Subsystem Implementation Matrix
 
-| Subsystem / Component | RTL Source File | Status | Verification & Evidence Summary |
-|---|---|:---:|---|
-| **SPI Master FSM** | `rtl/master/spi_master_fsm.sv` | **Simulation Verified** | 5-state Moore engine verified in unit testbench `tb_spi_master_fsm.sv` and full integration loopback. |
-| **SCLK Clock Generator** | `rtl/master/spi_clock_gen.sv` | **Simulation Verified** | Verified across all 4 SPI modes ($CPOL \in \{0, 1\}$) and divider configurations in `tb_spi_clock_gen.sv` and `spi_tb.sv`. |
-| **Bit Counter** | `rtl/master/spi_bit_counter.sv` | **Simulation Verified** | Verified for 1-bit, 8-bit, 16-bit, and 32-bit frames with synchronous clear priority in `tb_spi_bit_counter.sv`. |
-| **TX Shift Register** | `rtl/master/spi_tx_shift.sv` | **Simulation Verified** | Preload and shift mechanics verified for MSB-first and LSB-first modes in `tb_spi_shift_regs.sv`. |
-| **RX Shift Register** | `rtl/master/spi_rx_shift.sv` | **Simulation Verified** | Shift and latch mechanics verified for single-bit and multi-bit frames in `tb_spi_shift_regs.sv`. |
-| **Chip Select Controller** | `rtl/master/spi_cs_ctrl.sv` | **Simulation Verified** | Glitch-free registered 1-hot decoding verified across 4 slave targets in `tb_spi_cs_ctrl.sv` and Suite 12 of `spi_tb.sv`. |
-| **Performance Counters** | `rtl/master/spi_perf_counters.sv` | **Simulation Verified** | Exact latency ($104$ cycles), SCLK cycles ($96$ cycles), and transaction counts verified in Suite 6 of `spi_tb.sv`. |
-| **Core SPI Master** | `rtl/master/spi_master.sv` | **Simulation Verified** | Validated across 16 test suites covering all modes, data widths, error handling, and reset recovery. |
-| **SPI Master Top** | `rtl/master/spi_master_top.sv` | **Simulation Verified** | Validated via top-level wrapper integration and simulation filelists. |
-| **SPI Slave Core** | `rtl/slave/spi_slave.sv` | **Simulation Verified** | Synchronous oversampling and frame error detection validated in full-duplex loopback across all 4 modes. |
-| **Slave Tri-State Top** | `rtl/slave/spi_slave_top.sv` | **Simulation Verified** | Tri-state buffer modeling verified in full simulation suite. |
-| **Pad & Loopback Wrapper** | `rtl/common/spi_pad_wrapper.sv` | **Simulation Verified** | Loopback and external pad modes verified; serves as top module for integration testbench. |
-| **Board Demonstration Top** | `rtl/board/spi_pynq_z2_top.sv` | **Simulation Verified** | Synthesizable PYNQ-Z2 wrapper with synchronizers, start debouncer, pattern generator, LED stretchers, and pin assignments. Verified via dedicated board testbench `tb_spi_pynq_z2_top.sv` (41 passing checks in CI). |
-| **Multi-Device Scheduler** | `rtl/scheduler/` | **Not Started** | Architectural specification established in `rtl/scheduler/README.md`. RTL design is in planning phase. |
+| Subsystem / Component | Source Path | Implemented | Simulation Verified | FPGA Implemented | Hardware Tested | Planned / Pending Notes |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **Shared Package (`spi_pkg`)** | `rtl/common/spi_pkg.sv` | Yes | Yes | Yes | No | Constant helper functions & timing formulas. |
+| **SPI Master FSM** | `rtl/master/spi_master_fsm.sv` | Yes | Yes | Yes | No | 5-state Moore engine (`tb_spi_master_fsm.sv` + `spi_tb.sv`). |
+| **SCLK Clock Generator** | `rtl/master/spi_clock_gen.sv` | Yes | Yes | Yes | No | Modes 0–3, divider strobes (`tb_spi_clock_gen.sv` + `spi_tb.sv`). |
+| **Bit Counter** | `rtl/master/spi_bit_counter.sv` | Yes | Yes | Yes | No | Parameterized widths (`tb_spi_bit_counter.sv`). |
+| **TX Shift Register** | `rtl/master/spi_tx_shift.sv` | Yes | Yes | Yes | No | Preload, MSB/LSB-first (`tb_spi_shift_regs.sv`). |
+| **RX Shift Register** | `rtl/master/spi_rx_shift.sv` | Yes | Yes | No* | No | \*Optimized away in `spi_pynq_z2_top` build because `rx_data_wire` is unused. |
+| **Chip Select Controller** | `rtl/master/spi_cs_ctrl.sv` | Yes | Yes | Yes | No | Registered 1-hot active-low decoder (`tb_spi_cs_ctrl.sv`). |
+| **Performance Counters** | `rtl/master/spi_perf_counters.sv` | Yes | Yes | No* | No | \*Disabled (`ENABLE_PERF = 0`) in `spi_pynq_z2_top` build. |
+| **Core SPI Master** | `rtl/master/spi_master.sv` | Yes | Yes | Yes | No | Integrated in `spi_master_top` and `spi_pynq_z2_top`. |
+| **SPI Master Top** | `rtl/master/spi_master_top.sv` | Yes | Yes | Yes | No | Reusable top-level master wrapper. |
+| **SPI Slave Core** | `rtl/slave/spi_slave.sv` | Yes | Yes | No | No | Verified in loopback simulation; not instantiated on board demo top. |
+| **Slave Tri-State Top** | `rtl/slave/spi_slave_top.sv` | Yes | Yes | No | No | Tri-state `pad_miso` wrapper verified in simulation. |
+| **Pad & Loopback Wrapper** | `rtl/common/spi_pad_wrapper.sv` | Yes | Yes | No | No | 274-port verification wrapper; not intended for direct pin mapping. |
+| **PYNQ-Z2 Demo Top** | `rtl/board/spi_pynq_z2_top.sv` | Yes | Yes | Yes | No | 16 user I/O pins (15 active IOBs); routed reports + `.bit` present. |
+| **Multi-Device Scheduler** | `rtl/scheduler/README.md` | No | No | No | No | **Planned** specification only; no RTL implemented. |
+| **NFC Module Driver & Integration** | *(None yet)* | No | No | No | No | **Planned** — exact module model and interface TBD. |
+| **BMP280 Driver & Integration** | *(None yet)* | No | No | No | No | **Planned** — supports SPI & I2C; final interface and driver TBD. |
 
 ---
 
-## 2. Verification Suite Breakdown (74 Executed Checks)
+## 2. Simulation Verification Summary
 
-The integration testbench (`tb/integration/spi_tb.sv`) implements **16 named verification suites**. Statically, the source code defines **57 actual `check_result` call sites**. Because Test 8 (streaming loop) and Test 12 (multi-slave CS checks) execute assertions iteratively within loops, the simulation dynamically executes exactly **74 checks at runtime**:
+Automated CI workflow [`.github/workflows/spi-ci.yml`](../.github/workflows/spi-ci.yml) passed all jobs on commit `a65ce57` (`main`):
+- **Verilator Lint:** Passed (`verilator-lint`)
+- **Unit Testbenches (Icarus Verilog):** 5 modular suites passed (`unit-tests`)
+- **Integration Testbench (Icarus Verilog):** 16 suites, 57 static `check_result` calls, **74 runtime checks** passed (`integration-iverilog`)
+- **Board Demonstration Top Testbench (Icarus Verilog):** 7 test groups, **41 runtime checks** passed (`board-top-iverilog`)
+- **Verilator Modern Simulation:** Passed (`simulation-verilator`)
 
-| Suite Index | Verification Scope | Static Calls | Executed Checks | Status |
-|:---:|---|:---:|:---:|:---:|
-| **Test 1** | Power-on Reset & Quiescent Signal States | 7 | 7 | **PASS** |
-| **Test 2** | SPI Mode 0 ($CPOL=0, CPHA=0$) Full-Duplex Loopback | 4 | 4 | **PASS** |
-| **Test 3** | SPI Mode 1 ($CPOL=0, CPHA=1$) Full-Duplex Loopback | 2 | 2 | **PASS** |
-| **Test 4** | SPI Mode 2 ($CPOL=1, CPHA=0$) Full-Duplex Loopback | 2 | 2 | **PASS** |
-| **Test 5** | SPI Mode 3 ($CPOL=1, CPHA=1$) Full-Duplex Loopback | 2 | 2 | **PASS** |
-| **Test 6** | Performance & Telemetry Hardware Counters | 5 | 5 | **PASS** |
-| **Test 7** | Error Separation: Invalid Slave Select vs Busy Reject | 5 | 5 | **PASS** |
-| **Test 8** | Back-to-Back Streaming Transactions (4 iterations) | 1 | 4 | **PASS** |
-| **Test 9** | Parameterized 16-Bit Word Transfer | 2 | 2 | **PASS** |
-| **Test 10** | Parameterized 32-Bit Word Transfer | 2 | 2 | **PASS** |
-| **Test 11** | Parameterized LSB-First Bit Order Transfer | 2 | 2 | **PASS** |
-| **Test 12** | Multi-Slave CS Assertion & Mutual Exclusion ($N=4$) | 3 | 17 | **PASS** |
-| **Test 13** | Reset During Active Transaction Recovery | 5 | 5 | **PASS** |
-| **Test 14** | Minimum Data Width Corner Case ($DATA\_WIDTH=1$) | 4 | 4 | **PASS** |
-| **Test 15** | Minimum Clock Divider Boundary Verification | 3 | 3 | **PASS** |
-| **Test 16a**| Reset-Before-Transfer Clean Recovery | 4 | 4 | **PASS** |
-| **Test 16b**| Reset-After-Transfer Quiescent State | 4 | 4 | **PASS** |
-| **Total** | **All 16 Verification Suites** | **57** | **74** | **100% PASS (74 passed, 0 failed in CI)** |
+### Integration Testbench Breakdown (`tb/integration/spi_tb.sv`)
+
+| Suite | Verification Scope | Static Calls | Runtime Checks | Status |
+| :---: | :--- | :---: | :---: | :---: |
+| Test 1 | Power-on Reset & Quiescent States | 7 | 7 | PASS |
+| Test 2 | SPI Mode 0 Full-Duplex Loopback | 4 | 4 | PASS |
+| Test 3 | SPI Mode 1 Full-Duplex Loopback | 2 | 2 | PASS |
+| Test 4 | SPI Mode 2 Full-Duplex Loopback | 2 | 2 | PASS |
+| Test 5 | SPI Mode 3 Full-Duplex Loopback | 2 | 2 | PASS |
+| Test 6 | Performance & Telemetry Counters | 5 | 5 | PASS |
+| Test 7 | Error vs. Select-Error Separation | 5 | 5 | PASS |
+| Test 8 | Back-to-Back Streaming (4 iterations) | 1 | 4 | PASS |
+| Test 9 | 16-Bit Word Transfer | 2 | 2 | PASS |
+| Test 10 | 32-Bit Word Transfer | 2 | 2 | PASS |
+| Test 11 | LSB-First Bit Order Transfer | 2 | 2 | PASS |
+| Test 12 | Multi-Slave CS Mutual Exclusion ($N=4$) | 3 | 17 | PASS |
+| Test 13 | Mid-Transaction Reset Recovery | 5 | 5 | PASS |
+| Test 14 | 1-Bit Word Corner Case | 4 | 4 | PASS |
+| Test 15 | Minimum Legal Clock Divider Boundary | 3 | 3 | PASS |
+| Test 16a/b | Reset-Before / Reset-After Transfer | 8 | 8 | PASS |
+| **Total** | **16 Suites** | **57** | **74** | **PASS (CI)** |
+
+### Board-Top Testbench Breakdown (`tb/board/tb_spi_pynq_z2_top.sv`)
+
+| Test Group | Scope | Runtime Checks | Status |
+| :---: | :--- | :---: | :---: |
+| Test 1 | Reset Startup & Release | 7 | PASS |
+| Test 2 | Start-Button Sync & Debouncing | 3 | PASS |
+| Test 3 | Single Transaction Per Press | 3 | PASS |
+| Test 4 | `SW[1:0]` Slave Selection Decode | 16 | PASS |
+| Test 5 | MOSI Payload Progression (`0xAC`, `0xAD`) | 2 | PASS |
+| Test 6 | LED Status & Pulse Stretching | 6 | PASS |
+| Test 7 | Physical SPI Bus & CS Timing | 4 | PASS |
+| **Total** | **7 Groups** | **41** | **PASS (CI)** |
 
 ---
 
-## 3. Dedicated Board Demonstration Top Verification (`tb_spi_pynq_z2_top.sv`)
+## 3. FPGA Implementation Evidence (AMD Vivado 2025.2)
 
-The dedicated board-level testbench (`tb/board/tb_spi_pynq_z2_top.sv`) exercises the physical demonstration wrapper (`spi_pynq_z2_top.sv`) across 7 focused verification areas:
+Committed routed implementation artifacts for `spi_pynq_z2_top` on `xc7z020clg400-1`:
 
-| Test Group | Verification Scope | Dynamic Checks | Status | Evidence Summary |
-|:---:|---|:---:|:---:|---|
-| **Test 1** | Reset Startup & Release Quiescent Behaviour | 7 | **PASS** | Verifies idle SCLK low, CS lines high, and all LEDs off during and post-reset. |
-| **Test 2** | Start-Button Synchronization & Contact Debouncing | 3 | **PASS** | Verifies rejection of contact bounce glitches (< DEBOUNCE_LIMIT) and valid trigger acceptance. |
-| **Test 3** | Exactly One Transaction Per Button Press | 3 | **PASS** | Verifies holding start button high executes only 1 transaction without spurious re-trigger. |
-| **Test 4** | Slave Selection from Slide Switches (SW[1:0]) | 16 | **PASS** | Verifies 1-hot chip-select decoding across all 4 slaves (1 active low + 3 idle high per slave). |
-| **Test 5** | Transaction Payload Progression | 2 | **PASS** | Verifies TX pattern incrementing across consecutive transactions (0xAC, 0xAD). |
-| **Test 6** | Status LED Behaviour & Pulse Extension | 6 | **PASS** | Verifies `led_busy`, `led_active`, pulse-stretched `led_done` (~100ms), and error LED quiescent. |
-| **Test 7** | Physical SPI Bus Outputs & Timing | 4 | **PASS** | Verifies active SCLK toggling and registered CS assertion/deassertion timing. |
-| **Total** | **Board Top Verification Suite** | **41** | **100% PASS** | **41 passed, 0 failed in CI runner.** |
+- **Bitstream artifact:** [`spi_pynq_z2_top.bit`](../spi_pynq_z2_top.bit) (4,045,691 bytes). *Note: Verify by regenerating from source via `scripts/fix_and_build_pynq_z2.tcl` if RTL or constraints are modified.*
+- **Synthesis & Implementation Reports:**
+  - [`reports/synth_utilization.rpt`](../reports/synth_utilization.rpt) — 128 Slice LUTs, 126 Slice Registers, 0 Latches, 15 Bonded IOB
+  - [`reports/synth_timing_summary.rpt`](../reports/synth_timing_summary.rpt) — WNS +3.291 ns, TNS 0.000 ns, WHS +0.070 ns
+  - [`reports/impl_utilization.rpt`](../reports/impl_utilization.rpt) — 128 Slice LUTs (0.24%), 126 Slice Registers (0.12%), 50 Slices (0.38%), 15 Bonded IOB (12.00%), 1 BUFGCTRL
+  - [`reports/impl_timing_summary.rpt`](../reports/impl_timing_summary.rpt) — **Routed**: WNS **+3.242 ns**, TNS **0.000 ns**, 0 / 312 failing endpoints; WHS +0.039 ns, THS 0.000 ns; WPWS +3.500 ns. All user-specified timing constraints met.
+  - [`reports/impl_clocks.rpt`](../reports/impl_clocks.rpt) — `sysclk` 8.000 ns (125.000 MHz)
+  - [`reports/impl_io.rpt`](../reports/impl_io.rpt) — 16 assigned user I/O pins (`LVCMOS33`, Banks 34 & 35)
+  - [`reports/impl_check_timing.rpt`](../reports/impl_check_timing.rpt) — 4 inputs missing input delay, 10 outputs missing output delay (`TIMING-18`)
+  - [`reports/impl_drc.rpt`](../reports/impl_drc.rpt) — 1 warning: `ZPS7-1` (*PS7 block required*)
 
 ---
 
-## 4. Engineering Verification Separation & Hardware Tracker
+## 4. Remaining Work Before Hardware Sign-Off
 
-To maintain strict engineering transparency, verification domains are cleanly separated:
-
-| Verification Domain | Environment | Status | Evidence / Notes |
-|---|---|:---:|---|
-| **Core Simulation Verification** | Icarus Verilog 12.0 / Verilator 5.032 (CI) | **Simulation Verified** | 5 unit testbenches + 16 integration suites (57 static calls, 74 runtime assertions: 74 passed, 0 failed in CI). |
-| **Board-Top Simulation Verification** | Icarus Verilog 12.0 (CI Workflow) | **Simulation Verified** | 7 tests (41 assertions: 41 passed, 0 failed in CI) in `tb/board/tb_spi_pynq_z2_top.sv`. |
-| **AMD Vivado Implementation Flow** | AMD Vivado 2022.2+ (Batch TCL) | **Implemented — Flow Scripted** | Reproducible batch automation in `scripts/vivado/run_vivado.tcl` for OOC synth, board-level implementation, and bitstream generation (`build/bitstream/spi_pynq_z2_top.bit`). Halts on unrouted nets or Tcl errors. Bitstream generation pending local tool execution in a Vivado installation. |
-| **Physical Hardware Bench Testing** | TUL PYNQ-Z2 (AMD Zynq-7020) + Lab Scope | **Planned (Proposed)** | Physical silicon programming, oscilloscope waveform verification, and BMI160/25LC256 peripheral testing pending laboratory hardware setup. |
+1. **Physical PYNQ-Z2 Testing:** Program `spi_pynq_z2_top.bit` via JTAG and capture `SCLK`, `MOSI`, and `CS_n` waveforms on Pmod B using a logic analyzer or oscilloscope.
+2. **NFC Module Integration:** Select the exact NFC module model, verify voltage/interface compatibility, implement driver logic, and test on hardware.
+3. **BMP280 Integration:** Select SPI or I2C for the BMP280, implement driver and compensation logic, and test on hardware.
+4. **Receive Path Exposure:** Connect `rx_data` in the top-level design so `pad_miso` is not trimmed during synthesis.
+5. **Constraint Finalization:** Add justified input/output delay constraints once external peripheral timing budgets are finalized; optionally instantiate `PS7` if migrating to a full Zynq SoC design.
